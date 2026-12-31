@@ -451,6 +451,7 @@ var session = {
   user: null,        // logged-in user object (fc_users row, camelCased)
   data: null,        // full user data from server
   familyData: null,  // family summary (Head only)
+  familyDataError: false, // true if the last loadFamilyData() call failed - lets renderFamily() tell "failed to load" apart from "genuinely no members"
   reportTargetId: null // Head can view other members
 };
 
@@ -865,7 +866,8 @@ function loadUserData(cb){
 
 function loadFamilyData(){
   apiGet({action:'getFamily',userId:session.user.id},function(err,res){
-    if(!err&&res.status==='ok') session.familyData=res.data;
+    if(!err&&res.status==='ok'){session.familyData=res.data;session.familyDataError=false;}
+    else{session.familyDataError=true;}
   });
 }
 
@@ -1240,7 +1242,8 @@ function renderReports(){
 function renderFamily(){
   var fd=session.familyData;
   var html='';
-  if(!fd||fd.length===0){html='<div class="empty"><div class="ico">     </div><div class="etitle">No members yet</div></div>';}
+  if((!fd||fd.length===0)&&session.familyDataError){html='<div class="empty"><div class="ico">     </div><div class="etitle">Could not load family members - check your connection and try again. Do NOT re-add members, this is a loading error, not an empty list.</div></div>';}
+  else if(!fd||fd.length===0){html='<div class="empty"><div class="ico">     </div><div class="etitle">No members yet</div></div>';}
   else{fd.forEach(function(m){var nw=Number(m.netWorth)||0;html+='<div class="mem-card"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><div style="font-size:32px">'+(m.isHead==='true'?' ':' ')+'</div><div style="flex:1"><div style="font-size:14px;font-weight:800;color:#1B5E20">'+m.name+(m.isHead==='true'?' <span style="font-size:10px;background:#E8F5E9;color:#2E7D32;padding:2px 8px;border-radius:100px">Head</span>':'')+(m.isHead!=='true'&&m.hasJoined!=='true'?' <span style="font-size:10px;background:#FFF3E0;color:#E65100;padding:2px 8px;border-radius:100px">Invited</span>':'')+'</div><div style="font-size:11px;color:#90A4AE">'+m.email+'</div></div><div style="text-align:right"><div style="font-size:10px;color:#90A4AE">Net Worth</div><div style="font-size:16px;font-weight:900;color:'+(nw<0?'#D32F2F':'#1B5E20')+'">'+(nw<0?'-':'')+fmt(nw)+'</div></div></div><div style="display:flex;gap:16px;border-top:1px solid #E8F5E9;padding-top:8px"><div><div style="font-size:10px;color:#90A4AE">Banks</div><div style="font-size:12px;font-weight:800;color:#2E7D32">'+fmt(m.banks)+'</div></div><div><div style="font-size:10px;color:#90A4AE">CC Debt</div><div style="font-size:12px;font-weight:800;color:#D32F2F">'+fmt(m.cards)+'</div></div><div><div style="font-size:10px;color:#90A4AE">Cash</div><div style="font-size:12px;font-weight:800;color:#2E7D32">'+fmt(m.cash)+'</div></div></div>'+(m.isHead!=='true'?'<button onclick="removeMember(\''+m.id+'\',\''+m.name+'\')" style="margin-top:10px;background:#FFEBEE;border:1px solid #FFCDD2;border-radius:9px;padding:7px 14px;color:#D32F2F;font-size:12px;font-weight:700;cursor:pointer;width:100%">Remove Member</button>':'')+'</div>';});}
   document.getElementById('familyMembersList').innerHTML=html;
 }
